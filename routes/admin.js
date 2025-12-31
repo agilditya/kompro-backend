@@ -1,3 +1,5 @@
+/** @format */
+
 import express from "express";
 import nodemailer from "nodemailer";
 import otpGenerator from "otp-generator";
@@ -106,7 +108,7 @@ export function createAdminRouter(pool) {
 
       // store code in DB with 5-minute expiry
       await pool.query(
-        "INSERT INTO user_2fa_codes(user_id, code, expires_at) VALUES($1, $2, NOW() + INTERVAL '5 minutes')",
+        "INSERT INTO user_2fa_codes(user_id, code, expires_at) VALUES($1, $2, timezone('Asia/Jakarta', now()) + INTERVAL '15 minutes')",
         [user.user_id, code]
       );
 
@@ -249,7 +251,10 @@ export function createAdminRouter(pool) {
 
       // check if code exists and is not expired
       const codeResult = await pool.query(
-        "SELECT * FROM user_2fa_codes WHERE user_id = $1 AND code = $2 AND expires_at > NOW()",
+        `SELECT * FROM user_2fa_codes 
+          WHERE user_id = $1 
+          AND LOWER(code) = LOWER($2) 
+          AND expires_at > timezone('Asia/Jakarta', now())`,
         [userId, code]
       );
 
@@ -341,7 +346,7 @@ export function createAdminRouter(pool) {
 
       // store new code with 5-minute expiry
       await pool.query(
-        "INSERT INTO user_2fa_codes(user_id, code, expires_at) VALUES($1, $2, NOW() + INTERVAL '5 minutes')",
+        "INSERT INTO user_2fa_codes(user_id, code, expires_at) VALUES($1, $2, timezone('Asia/Jakarta', now()) + INTERVAL '15 minutes')",
         [userId, code]
       );
 
@@ -393,21 +398,10 @@ export function createAdminRouter(pool) {
   router.get("/get-user-all", async (req, res) => {
     try {
       const result = await pool.query(
-        `SELECT user_id, name, username_email, role, nim_nip
-       FROM "User"
-       WHERE nim_nip LIKE 'NIM%'
-       ORDER BY name ASC`
+        'SELECT user_id as "userId", name, username_email as "usernameEmail", role, nim_nip as "nimNip" FROM "User"'
       );
 
-      const users = result.rows.map((row) => ({
-        userId: row.user_id,
-        name: row.name,
-        usernameEmail: row.username_email,
-        role: row.role,
-        nimNip: row.nim_nip,
-      }));
-
-      res.status(200).send(users);
+      res.status(200).send(result.rows);
     } catch (err) {
       console.error(err);
       res.status(500).send({ error: "Failed to fetch users" });
@@ -443,24 +437,21 @@ export function createAdminRouter(pool) {
   router.get("/get-attendance", async (req, res) => {
     try {
       const result = await pool.query(
-        `SELECT attendance_id, user_id, location_id, type, "timestamp", user_latitude, user_longitude, status, notes
-       FROM "Attendance"
-       ORDER BY "timestamp" DESC`
+        `SELECT 
+        attendance_id as "attendanceId", 
+        user_id as "userId", 
+        location_id as "locationId", 
+        type, 
+        "timestamp", 
+        user_latitude as "userLatitude", 
+        user_longitude as "userLongitude", 
+        status, 
+        notes
+        FROM "Attendance"
+        ORDER BY "timestamp" DESC`
       );
 
-      const attendanceRecords = result.rows.map((row) => ({
-        attendanceId: row.attendance_id,
-        userId: row.user_id,
-        locationId: row.location_id,
-        type: row.type,
-        timestamp: row.timestamp,
-        userLatitude: row.user_latitude,
-        userLongitude: row.user_longitude,
-        status: row.status,
-        notes: row.notes,
-      }));
-
-      res.status(200).send(attendanceRecords);
+      res.status(200).send(result.rows);
     } catch (err) {
       console.error(err);
       res.status(500).send({ error: "Failed to fetch attendance" });

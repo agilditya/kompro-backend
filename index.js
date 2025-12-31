@@ -1,13 +1,16 @@
+/** @format */
+
+process.env.TZ = "Asia/Jakarta";
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import pkg from "pg";
 const { Pool } = pkg;
 import { createUserRouter } from "./routes/user.js";
+import { createAdminRouter } from "./routes/admin.js";
 
 const app = express();
 const PORT = 3000;
-app.use(express.json());
 
 app.use(cors());
 app.use(express.json());
@@ -30,7 +33,7 @@ const userRouter = createUserRouter(pool);
 app.use("/user", userRouter);
 
 const adminRouter = createAdminRouter(pool);
-app.use("/admin", userRouter);
+app.use("/admin", adminRouter);
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);

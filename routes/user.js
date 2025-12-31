@@ -1,7 +1,9 @@
+/** @format */
+
 import express from "express";
 import nodemailer from "nodemailer";
 import otpGenerator from "otp-generator";
-import { getDistanceInMeters } from "../lib";
+import { getDistanceInMeters } from "../lib.js";
 
 // API LIST:
 
@@ -103,7 +105,7 @@ export function createUserRouter(pool) {
 
       // store code in DB with 5-minute expiry
       await pool.query(
-        "INSERT INTO user_2fa_codes(user_id, code, expires_at) VALUES($1, $2, NOW() + INTERVAL '5 minutes')",
+        "INSERT INTO user_2fa_codes(user_id, code, expires_at) VALUES($1, $2, timezone('Asia/Jakarta', now()) + INTERVAL '15 minutes')",
         [user.user_id, code]
       );
 
@@ -246,7 +248,10 @@ export function createUserRouter(pool) {
 
       // check if code exists and is not expired
       const codeResult = await pool.query(
-        "SELECT * FROM user_2fa_codes WHERE user_id = $1 AND code = $2 AND expires_at > NOW()",
+        `SELECT * FROM user_2fa_codes 
+          WHERE user_id = $1 
+          AND LOWER(code) = LOWER($2) 
+          AND expires_at > timezone('Asia/Jakarta', now())`,
         [userId, code]
       );
 
@@ -338,7 +343,7 @@ export function createUserRouter(pool) {
 
       // store new code with 5-minute expiry
       await pool.query(
-        "INSERT INTO user_2fa_codes(user_id, code, expires_at) VALUES($1, $2, NOW() + INTERVAL '5 minutes')",
+        "INSERT INTO user_2fa_codes(user_id, code, expires_at) VALUES($1, $2, timezone('Asia/Jakarta', now()) + INTERVAL '15 minutes')",
         [userId, code]
       );
 
